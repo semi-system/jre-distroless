@@ -6,15 +6,15 @@
 
 Rebuilt and pushed **daily** by GitHub Actions, so the images always carry the latest Baseless and Temurin security patches.
 
-## Tags
+## Images
 
-| Tag | Java version |
+| Image | Java version |
 |---|---|
-| `17` | Temurin 17 LTS |
-| `21` | Temurin 21 LTS |
-| `25`, `latest` | Temurin 25 LTS |
+| `ghcr.io/semi-system/jre-distroless-17:latest` | Temurin 17 LTS |
+| `ghcr.io/semi-system/jre-distroless-21:latest` | Temurin 21 LTS |
+| `ghcr.io/semi-system/jre-distroless-25:latest` | Temurin 25 LTS |
 
-Each also gets an immutable `<version>-<sha>-<date>` tag per daily build.
+Each also gets a `<sha>-<date>` tag per daily build.
 
 ## Why this image?
 
@@ -28,7 +28,7 @@ Each also gets an immutable `<version>-<sha>-<date>` tag per daily build.
 
 \* measured July 2026; numbers drift as patches land.
 
-**How it gets to zero:** the JRE only needs glibc — libstdc++ is statically linked into HotSpot and zlib is bundled by Temurin. The runtime therefore sits on `ghcr.io/morningstar-sudo/baseless-glibc`, a minimal glibc-only distroless base. Even the most minimal Debian base (`cc-debian12`) permanently carries long-lived unfixed findings that fail a strict zero-CVE policy.
+**How it gets to zero:** the JRE only needs glibc — libstdc++ is statically linked into HotSpot and zlib is bundled by Temurin. The runtime therefore sits on `ghcr.io/semi-system/baseless-glibc`, a minimal glibc-only distroless base. Even the most minimal Debian base (`cc-debian12`) permanently carries long-lived unfixed findings that fail a strict zero-CVE policy.
 
 ## Quick start
 
@@ -41,7 +41,7 @@ docker run --rm jre-distroless:21 java -version   # openjdk version "21.x"
 ## Use as a base image for your Java app
 
 ```dockerfile
-FROM ghcr.io/morningstar-sudo/jre-distroless:21
+FROM ghcr.io/semi-system/jre-distroless-21
 COPY app.jar /app/app.jar
 CMD ["java", "-jar", "/app/app.jar"]
 ```
@@ -87,13 +87,13 @@ docker build --build-arg JAVA_MODULES=<jdeps output> --build-arg JAVA_VERSION=21
 ## Verify the CVE scan yourself
 
 ```bash
-trivy image --severity CRITICAL,HIGH,MEDIUM,LOW ghcr.io/morningstar-sudo/jre-distroless:21
+trivy image --severity CRITICAL,HIGH,MEDIUM,LOW ghcr.io/semi-system/jre-distroless-21
 ```
 
 ## How it works
 
 1. **Build stage** (`eclipse-temurin:<JAVA_VERSION>-jdk`, one per LTS via a CI matrix): `jlink` assembles a minimal JRE from the named modules with `--strip-debug --no-man-pages --no-header-files --compress=2`.
-2. **Runtime stage** (`ghcr.io/morningstar-sudo/baseless-glibc`): the JRE is copied to `/opt/java`. The base ships only the Baseless filesystem layout, glibc, CA certificates and timezone data — no shell, no coreutils, no package manager, non-root by default. Attack surface is the JVM itself.
+2. **Runtime stage** (`ghcr.io/semi-system/baseless-glibc`): the JRE is copied to `/opt/java`. The base ships only the Baseless filesystem layout, glibc, CA certificates and timezone data — no shell, no coreutils, no package manager, non-root by default. Attack surface is the JVM itself.
 
 CI (`.github/workflows/build.yml`) builds a matrix of Java 17 / 21 / 25 on every push and PR, on a daily cron, and on manual dispatch, pushing to the registry from `main`.
 
@@ -115,7 +115,7 @@ Yes — any fat-jar server app; the default module set already covers the common
 Rebuild regularly (the daily cron does this). For reproducible builds, pin both `FROM` images by digest (`@sha256:...`) and let Renovate/Dependabot bump the digests.
 
 **Is it really distroless?**
-Yes: no shell, no package manager, no coreutils. `docker run --rm --entrypoint /bin/sh ghcr.io/morningstar-sudo/jre-distroless:21` fails — there is nothing to execute except `java`.
+Yes: no shell, no package manager, no coreutils. `docker run --rm --entrypoint /bin/sh ghcr.io/semi-system/jre-distroless-21` fails — there is nothing to execute except `java`.
 
 ## Keywords
 
@@ -123,7 +123,7 @@ Java 17 21 25 distroless Docker image · zero CVE Java base image · minimal JRE
 
 ## License
 
-Apache-2.0. See upstream: [Eclipse Temurin](https://adoptium.net/) and [Baseless](https://github.com/morningstar-sudo/baseless).
+Apache-2.0. See upstream: [Eclipse Temurin](https://adoptium.net/) and [Baseless](https://github.com/semi-system/baseless).
 
 ## CVE scanning
 
